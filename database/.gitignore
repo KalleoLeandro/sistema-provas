@@ -1,2 +1,4 @@
 /seeds
-/migrations
+/migrations/*
+!/migrations/20261126_consolidada.sql
+!/migrations/README.md

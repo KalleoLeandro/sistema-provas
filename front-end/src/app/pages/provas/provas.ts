@@ -14,6 +14,7 @@ import { AlertComponent, ButtonDirective, CardComponent, FieldComponent, InputDi
 import { TableScrollComponent } from '../../design-system/table-scroll';
 import { PaginationComponent } from '../../design-system/pagination';
 import { InfoTooltipComponent } from '../../design-system/info-tooltip';
+import { ConfirmDialogComponent } from '../../design-system/confirm-dialog';
 import { NotBlankDirective, ValidationMessagePipe } from '../../design-system/validators';
 import { ApiService } from '../../services/api.service';
 import { Aluno, Pagina } from '../../models/aluno';
@@ -21,7 +22,7 @@ import { Professor } from '../../models/professor';
 import { Turma } from '../../models/turma';
 import { LiberacaoProva,LiberacaoDetalhe,ConfiguracaoProva,PlanejamentoProva } from '../../models/prova';
 
-@Component({ selector:'app-provas', imports:[ChipSelectComponent,SortHeaderComponent,ListarCorrecoesComponent,DateFieldComponent,TabsComponent,FormsModule,DatePipe,AlertComponent,ButtonDirective,CardComponent,FieldComponent,InputDirective,RecordNameDirective,TableScrollComponent,PaginationComponent,InfoTooltipComponent,NotBlankDirective,ValidationMessagePipe],
+@Component({ selector:'app-provas', imports:[ChipSelectComponent,SortHeaderComponent,ListarCorrecoesComponent,DateFieldComponent,TabsComponent,FormsModule,DatePipe,AlertComponent,ButtonDirective,CardComponent,FieldComponent,InputDirective,RecordNameDirective,TableScrollComponent,PaginationComponent,InfoTooltipComponent,ConfirmDialogComponent,NotBlankDirective,ValidationMessagePipe],
   templateUrl:'./provas.html',styleUrls:['../../design-system/list-filters.css','../../design-system/exam-releases.css'] })
 export class ProvasComponent implements OnInit,OnDestroy {
  readonly sort=new ListSort();
@@ -67,6 +68,8 @@ export class ProvasComponent implements OnInit,OnDestroy {
   readonly mensagem=signal('');
   readonly formOpen=signal(false);
   readonly editingBusy=signal(false);
+  readonly deleteTarget=signal<LiberacaoProva|null>(null);
+  readonly deleteError=signal('');
   tokenIndisponivel=false;
   private editVisit=0;
   private materias: Professor['materias']=[];
@@ -115,6 +118,33 @@ export class ProvasComponent implements OnInit,OnDestroy {
     }catch(error){if(visit===this.proofVisit){this.provas.set([]);this.totalProvas=0;this.erroProvas.set(this.errorMessage(error));}}
     finally{if(visit===this.proofVisit)this.loadingProvas.set(false);}
   }
+  confirmDelete(prova:LiberacaoProva) {
+    this.deleteError.set('');
+    this.deleteTarget.set(prova);
+  }
+
+  async remove() {
+    const prova=this.deleteTarget(), turmaId=this.turmaLiberacaoId;
+    if(!prova || !turmaId || this.busy())return;
+    this.busy.set(true);
+    this.deleteError.set('');
+    this.mensagem.set('');
+    try {
+      await this.api.delete('/professor/provas/turmas/'+turmaId+'/liberacoes/'+prova.id);
+      this.deleteTarget.set(null);
+      if(this.editingId===prova.id)this.cancelEditor();
+      this.provas.update(items=>items.filter(item=>item.id!==prova.id));
+      this.totalProvas=Math.max(0,this.totalProvas-1);
+      this.paginaProvas=Math.min(this.paginaProvas,Math.max(1,Math.ceil(this.totalProvas/this.tamanhoProvas)));
+      this.mensagem.set('Prova excluída com sucesso.');
+      await this.loadProvas();
+    } catch(error) {
+      this.deleteError.set(this.errorMessage(error,'Não foi possível excluir a prova. Tente novamente.'));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   /** Grava o prazo em UTC, preservando o preenchimento quando a API recusa a operação. */
   async release(form:NgForm){
     const turmaId=this.turmaLiberacaoId;if(this.modo!=='turmas'||!turmaId||this.busy()||!this.formOpen())return;form.control.markAllAsTouched();this.mensagem.set('');
@@ -156,6 +186,6 @@ export class ProvasComponent implements OnInit,OnDestroy {
   changeProofPage(page:number){this.paginaProvas=page;void this.loadProvas();}
   changeProofSize(size:number){this.tamanhoProvas=size;this.paginaProvas=1;void this.loadProvas();}
   private localNow(){const now=new Date();return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);}
-  private errorMessage(error:unknown){const body=(error as {error?:{mensagem?:string;erros?:{campo:string;mensagem:string}[]}})?.error;
-    return body?.erros?.length?body.erros.map(e=>e.campo+': '+e.mensagem).join(' '):body?.mensagem??'Não foi possível carregar ou registrar a liberação. Tente novamente.';}
+  private errorMessage(error:unknown,fallback='Não foi possível carregar ou registrar a liberação. Tente novamente.'){const body=(error as {error?:{mensagem?:string;erros?:{campo:string;mensagem:string}[]}})?.error;
+    return body?.erros?.length?body.erros.map(e=>e.campo+': '+e.mensagem).join(' '):body?.mensagem??fallback;}
 }

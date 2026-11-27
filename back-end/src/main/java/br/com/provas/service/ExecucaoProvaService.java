@@ -105,14 +105,20 @@ public class ExecucaoProvaService {
   * Finaliza vencidas na consulta da lista e na rotina periódica, inclusive com navegador fechado.
   * @param aluno proprietário
   */
- public void expireForStudent(Long aluno){for(Long lib:repository.expiredReleases(aluno,clock.instant()))get(aluno,lib);}
+ public void expireForStudent(Long aluno){
+  for(Long lib:repository.expiredReleases(aluno,clock.instant())){
+   try{get(aluno,lib);}
+   catch(DefaultErrorException e){if(e.getStatus()!=HttpStatus.NOT_FOUND)throw e;}
+  }
+ }
  /** @param aluno proprietário @param lib liberação @return estado durável de respostas */
  private EstadoProvaRedis state(Long aluno,Long lib){
   /* Redis indisponível interrompe o salvamento: não há fallback que descarte respostas ainda não consolidadas. */
+  // O MySQL confirma a existência mesmo se a limpeza das respostas no Redis falhar.
+  var attempt=repository.findAttempt(aluno,lib).orElseThrow(()->new DefaultErrorException("Tentativa não encontrada.",HttpStatus.NOT_FOUND));
   var cached=redis.find(aluno,lib);if(cached.isPresent())return cached.get();
-  var attempt=repository.findAttempt(aluno,lib).orElseThrow(()->new DefaultErrorException("Prova não iniciada.",HttpStatus.NOT_FOUND));
   var copy=new TentativaProvaResponse(lib,attempt.titulo(),attempt.materia(),attempt.iniciadaEm(),attempt.encerraEm(),clock.instant(),attempt.submetidaEm()==null?"em_andamento":"submetida",false,repository.questions(attempt.id()));
-  redis.initialize(attempt,copy);return redis.find(aluno,lib).orElseThrow();
+  redis.initialize(attempt,copy);return redis.find(aluno,lib).orElseThrow(()->new DefaultErrorException("Tentativa não encontrada.",HttpStatus.NOT_FOUND));
  }
  /** @param aluno proprietário @param lib liberação @param state estado confirmado @return campos públicos, sem pontuação nem respostas corretas */
  private TentativaProvaResponse response(Long aluno,Long lib,EstadoProvaRedis state){

@@ -17,7 +17,9 @@ public class EntregaProvaService {
  @Transactional(propagation=org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
  public boolean persist(Long aluno,Long lib,EstadoProvaRedis state){
   /* O único bloqueio de linha por tentativa acontece na consolidação final, nunca a cada marcação. */
-  var attempt=repository.lockForSubmission(aluno,lib).orElseThrow();if(attempt.submetidaEm()!=null)return false;
+  var attempt=repository.lockForSubmission(aluno,lib).orElseThrow(()->
+    new br.com.provas.exceptions.DefaultErrorException("Tentativa não encontrada.",org.springframework.http.HttpStatus.NOT_FOUND));
+  if(attempt.submetidaEm()!=null)return false;
   /* A transação confirma todas as respostas e a entrega juntas; falhas permitem nova tentativa sem perder o Redis. */
   repository.persistAnswers(state);repository.submit(attempt.id(),state.enviadaEm(),state.automatica());return true;
  }

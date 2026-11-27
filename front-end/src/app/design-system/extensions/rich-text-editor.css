@@ -27,6 +27,9 @@
 .conteudo-rico p { margin: 0 0 8px; }
 
 .visual-rich-editor .rich-math-tools { margin-top: 6px; }
+.visual-rich-editor .rich-fraction-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.visual-rich-editor .rich-fraction-fields label { display: grid; gap: 4px; font-size: 13px; }
+.visual-rich-editor .rich-fraction-fields input { width: 140px; min-height: 34px; border: 1px solid var(--cor-borda); border-radius: 6px; padding: 4px 6px; color: var(--cor-texto); background: var(--cor-fundo); }
 .visual-rich-editor .rich-math-tools button { font: inherit; color: var(--cor-texto); background: var(--cor-fundo); border: 1px solid var(--cor-borda); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
 .visual-rich-editor .rich-math-tools button:hover:not(:disabled) { border-color: var(--cor-primaria); color: var(--cor-primaria); }
 .visual-rich-editor .rich-math-tools button:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }

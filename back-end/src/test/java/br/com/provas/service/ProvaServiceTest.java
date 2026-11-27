@@ -1,11 +1,14 @@
 package br.com.provas.service;
 import br.com.provas.repository.ProvaRepository;
+import br.com.provas.repository.ProvaRedisRepository;
 import br.com.provas.model.entity.LiberacaoProva;
 import br.com.provas.model.request.LiberarProvaRequest;
 import br.com.provas.exceptions.DefaultErrorException;
 import java.time.*;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 class ProvaServiceTest {
@@ -13,7 +16,29 @@ class ProvaServiceTest {
     private final ProvaRepository repository=mock(ProvaRepository.class);
     private final org.springframework.security.crypto.password.PasswordEncoder encoder=mock(org.springframework.security.crypto.password.PasswordEncoder.class);
     private final br.com.provas.security.TokenCipher cipher=mock(br.com.provas.security.TokenCipher.class);
-    private final ProvaService service=new ProvaService(repository,Clock.fixed(now,ZoneOffset.UTC),encoder,cipher);
+    private final ProvaRedisRepository redis=mock(ProvaRedisRepository.class);
+    private final ProvaService service=new ProvaService(repository,Clock.fixed(now,ZoneOffset.UTC),encoder,cipher,redis);
+
+    @Test void cannotDeleteAnotherProfessorsRelease() {
+        var error=assertThrows(DefaultErrorException.class,()->service.delete(7L,1L,5L));
+        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND,error.getStatus());
+        verify(repository,never()).deleteRelease(anyLong());
+        verifyNoInteractions(redis);
+    }
+
+    @Test void clearsRedisOnlyAfterSuccessfulDatabaseCommit() {
+        when(repository.lockOwnedRelease(7L,1L,5L)).thenReturn(true);
+        when(repository.deleteRelease(5L)).thenReturn(List.of(9L));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.delete(7L,1L,5L);
+            verifyNoInteractions(redis);
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+            verify(redis).deleteRelease(5L,List.of(9L));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
     @org.junit.jupiter.api.BeforeEach void subjects(){
         when(repository.hasSubjectAssignment(anyLong(),anyLong(),anyLong())).thenReturn(true);
         when(repository.subjectOptions(anyLong(),anyLong(),anyLong())).thenReturn(List.of(new br.com.provas.model.response.AssuntoResponse(1L,6L,"Assunto")));

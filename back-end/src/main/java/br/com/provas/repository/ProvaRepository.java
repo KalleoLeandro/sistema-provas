@@ -85,4 +85,26 @@ public class ProvaRepository {
     public java.util.Optional<LiberacaoProva> findById(Long professorId,Long turmaId,Long id){
         return jdbc.query("SELECT l.*,m.nome AS materia FROM provas_liberacoes l JOIN materias m ON m.id=l.materia_id WHERE l.id=:id AND l.professor_id=:professor_id AND l.turma_id=:turma_id",params(professorId,turmaId).addValue("id",id),mapper).stream().findFirst();
     }
+
+    public boolean lockOwnedRelease(Long professorId, Long turmaId, Long id) {
+        return !jdbc.queryForList("""
+            SELECT id FROM provas_liberacoes
+            WHERE id=:id AND professor_id=:professor_id AND turma_id=:turma_id
+            FOR UPDATE
+            """, params(professorId, turmaId).addValue("id", id), Long.class).isEmpty();
+    }
+
+    public List<Long> deleteRelease(Long id) {
+        var parameters = new MapSqlParameterSource("id", id);
+        var alunos = jdbc.queryForList("""
+            SELECT aluno_id FROM provas_tentativas WHERE liberacao_id=:id FOR UPDATE
+            """, parameters, Long.class);
+        jdbc.update("""
+            DELETE q FROM provas_tentativas_questoes q
+            JOIN provas_tentativas t ON t.id=q.tentativa_id WHERE t.liberacao_id=:id
+            """, parameters);
+        jdbc.update("DELETE FROM provas_tentativas WHERE liberacao_id=:id", parameters);
+        jdbc.update("DELETE FROM provas_liberacoes WHERE id=:id", parameters);
+        return alunos;
+    }
 }

@@ -1,7 +1,39 @@
+import { SecurityContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { DomSanitizer } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import Quill from 'quill';
 import { RichTextEditorComponent } from './rich-text-editor';
+
+describe('Frações no editor', () => {
+  it('insere uma fração na seleção e preserva as duas partes no HTML sanitizado e reaberto', () => {
+    const fixture = TestBed.createComponent(RichTextEditorComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.writeValue('<p>Calcule x.</p>');
+    const editor = Quill.find(fixture.nativeElement.querySelector('.ql-container')) as Quill;
+    editor.setSelection(8, 1, 'silent');
+
+    fixture.nativeElement.querySelector('[aria-expanded]').click();
+    fixture.detectChanges();
+    const [numerator, denominator] = fixture.nativeElement.querySelectorAll('.rich-fraction-fields input');
+    numerator.value = 'x < 1';
+    denominator.value = '12';
+    fixture.nativeElement.querySelector('.rich-fraction-fields button').click();
+
+    const saved = editor.getSemanticHTML();
+    const sanitized = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, saved);
+    expect(saved).toContain('x &lt; 1');
+    expect(sanitized).toContain('aria-label="x &lt; 1 sobre 12"');
+    expect(editor.getText()).toBe('Calcule .\n');
+    vi.spyOn(editor, 'scrollSelectionIntoView').mockImplementation(() => {});
+    editor.history.undo();
+    expect(editor.getText()).toBe('Calcule x.\n');
+
+    component.writeValue(sanitized);
+    expect(editor.getSemanticHTML()).toBe(saved);
+  });
+});
 
 describe('Ajustes de figuras no editor',()=>{
  const html='<p><img src="data:image/png;base64,iVBORw0KGgo=" width="300" height="200" alt="Figura anterior"></p>';

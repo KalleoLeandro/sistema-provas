@@ -1,2 +1,8 @@
 /* Compartilhado pelo editor e pela visualização do HTML salvo das questões. */
 .raiz-radicando { text-decoration-line: overline; text-decoration-thickness: 1px; text-decoration-skip-ink: none; }
+.math-fraction,
+.ql-editor .math-fraction > [contenteditable="false"] { display: inline-grid; text-align: center; }
+.math-fraction { vertical-align: middle; line-height: 1.25; margin-inline: .12em; }
+.ql-editor .math-fraction { display: inline-block; }
+.math-fraction-numerator { border-bottom: 1px solid currentColor; padding-inline: .2em; }
+.math-fraction-denominator { padding-inline: .2em; }

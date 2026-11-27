@@ -17,9 +17,24 @@ public class ProvaRedisRepository {
  private final StringRedisTemplate redis;private final ObjectMapper mapper;
  public ProvaRedisRepository(StringRedisTemplate redis,ObjectMapper mapper){this.redis=redis;this.mapper=mapper;}
  private String key(Long aluno,Long lib){return "esfinora:2026:prova:"+aluno+":"+lib;}
+ private String deletedKey(Long lib){return "esfinora:2026:prova-excluida:"+lib;}
  private static final DefaultRedisScript<Long> INITIALIZE=new DefaultRedisScript<>("""
+  if redis.call('EXISTS',KEYS[3])==1 then return 0 end
+  redis.call('SET',KEYS[2],ARGV[1],'NX')
   if redis.call('HEXISTS',KEYS[1],'deadline')==1 then return 0 end
-  for i=1,#ARGV,2 do redis.call('HSET',KEYS[1],ARGV[i],ARGV[i+1]) end
+  for i=2,#ARGV,2 do redis.call('HSET',KEYS[1],ARGV[i],ARGV[i+1]) end
+  return 1
+  """,Long.class);
+ private static final DefaultRedisScript<Long> DELETE_RELEASE=new DefaultRedisScript<>("""
+  redis.call('SET',KEYS[1],'1','EX',ARGV[1])
+  for i=2,#KEYS do redis.call('DEL',KEYS[i]) end
+  return 1
+  """,Long.class);
+ private static final DefaultRedisScript<Long> FINISH=new DefaultRedisScript<>("""
+  if redis.call('HEXISTS',KEYS[1],'deadline')==0 then return 0 end
+  redis.call('HSET',KEYS[1],'status','finished')
+  redis.call('EXPIRE',KEYS[1],ARGV[1])
+  redis.call('EXPIRE',KEYS[2],ARGV[1])
   return 1
   """,Long.class);
  private static final DefaultRedisScript<Long> ANSWER=new DefaultRedisScript<>("""
@@ -54,15 +69,28 @@ public class ProvaRedisRepository {
   return Optional.of(new EstadoProvaRedis(Long.valueOf(values.get("id")),copy,answers,revisions,!"open".equals(status),"finished".equals(status),values.containsKey("sent")?Instant.ofEpochMilli(Long.parseLong(values.get("sent"))):null,"1".equals(values.get("auto"))));
  }
  public void initialize(TentativaProva attempt,TentativaProvaResponse copy){
-  String k=key(attempt.alunoId(),attempt.liberacaoId());redis.opsForValue().setIfAbsent(k+":copy",mapper.writeValueAsString(copy));
-  var fields=new ArrayList<String>(List.of("qtd",Integer.toString(copy.questoes().size()),"id",attempt.id().toString(),"deadline",Long.toString(attempt.encerraEm().toEpochMilli()),"status",attempt.submetidaEm()==null?"open":"finished"));
+  String k=key(attempt.alunoId(),attempt.liberacaoId());
+  var fields=new ArrayList<String>(List.of(mapper.writeValueAsString(copy),"qtd",Integer.toString(copy.questoes().size()),"id",attempt.id().toString(),"deadline",Long.toString(attempt.encerraEm().toEpochMilli()),"status",attempt.submetidaEm()==null?"open":"finished"));
   if(attempt.submetidaEm()!=null){fields.add("sent");fields.add(Long.toString(attempt.submetidaEm().toEpochMilli()));}
   for(var q:copy.questoes()){fields.add("a:"+q.numero());fields.add(q.resposta()==null?"":q.resposta());fields.add("r:"+q.numero());fields.add(Long.toString(q.revisao()));}
-  redis.execute(INITIALIZE,List.of(k+":state"),fields.toArray());
+  redis.execute(INITIALIZE,List.of(k+":state",k+":copy",deletedKey(attempt.liberacaoId())),fields.toArray());
+ }
+ public void deleteRelease(Long lib, List<Long> alunos) {
+  var keys = new ArrayList<String>();
+  keys.add(deletedKey(lib));
+  for (Long aluno : alunos) {
+   String k = key(aluno, lib);
+   keys.add(k+":state");
+   keys.add(k+":copy");
+  }
+  redis.execute(DELETE_RELEASE, keys, Long.toString(Duration.ofDays(7).toSeconds()));
  }
  public long answer(Long aluno,Long lib,int number,String answer,long revision){return Objects.requireNonNull(redis.execute(ANSWER,List.of(key(aluno,lib)+":state"),Integer.toString(number),Long.toString(revision),answer==null?"":answer));}
  public long seal(Long aluno,Long lib,boolean confirm,boolean automatic){return Objects.requireNonNull(redis.execute(SEAL,List.of(key(aluno,lib)+":state"),confirm?"1":"0",automatic?"1":"0"));}
- public void finished(Long aluno,Long lib){String k=key(aluno,lib);redis.opsForHash().put(k+":state","status","finished");redis.expire(k+":state",Duration.ofDays(7));redis.expire(k+":copy",Duration.ofDays(7));}
+ public void finished(Long aluno,Long lib){
+  String k=key(aluno,lib);
+  redis.execute(FINISH,List.of(k+":state",k+":copy"),Long.toString(Duration.ofDays(7).toSeconds()));
+ }
  public String lockStart(Long aluno,Long lib){var token=UUID.randomUUID().toString();if(!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key(aluno,lib)+":start",token,Duration.ofSeconds(60))))throw new DefaultErrorException("Esta prova está sendo iniciada. Aguarde e tente novamente.",HttpStatus.CONFLICT);return token;}
  public boolean ownsStart(Long aluno,Long lib,String token){return token.equals(redis.opsForValue().get(key(aluno,lib)+":start"));}
  public void unlockStart(Long aluno,Long lib,String token){redis.execute(UNLOCK,List.of(key(aluno,lib)+":start"),token);}

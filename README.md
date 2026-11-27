@@ -25,6 +25,10 @@ docker compose down
 
 `down` encerra os serviços e mantém o banco. Para atualizar as imagens das aplicações após mudanças, execute novamente `docker compose up --build -d`.
 
+## Atualização do banco
+
+Para atualizar um volume já existente, consulte as [instruções da migração consolidada](database/migrations/README.md). Volumes novos recebem o esquema atual pelo `database/init.sql`.
+
 ## Backup automático do banco
 
 O Compose inclui o serviço `backup`, que gera `database/backups/dump.sql` no

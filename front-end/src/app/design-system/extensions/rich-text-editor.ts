@@ -14,7 +14,8 @@ import {
   HostListener,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import Quill from 'quill';
+import Quill, { Delta } from 'quill';
+import './fraction';
 import './root-radicand';
 @Component({
   selector: 'visual-rich-text-editor',
@@ -35,6 +36,9 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, OnChan
   @Input() allowImages = false;
   @Input() invalid = false;
   @ViewChild('imageInput') imageInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('numerator') set numeratorInput(input: ElementRef<HTMLInputElement> | undefined) {
+    input?.nativeElement.focus();
+  }
   imageError = '';
   selectedImage: HTMLImageElement | null = null;
   imageWidth = '';
@@ -60,6 +64,7 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, OnChan
     this.selectImage(target);
   };
   symbolsOpen = false;
+  fractionRange: { index: number; length: number } | null = null;
   rootError = '';
   private normalizingRoot = false;
   readonly symbolGroups = scientificSymbolGroups;
@@ -76,6 +81,7 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, OnChan
   private onTouched: () => void = () => {};
   private changed = () => {
     if (this.editor) {
+      this.fractionRange = null;
       this.finishRootsAtWhitespace();
       this.value = this.editor.getSemanticHTML();
       this.onChange(this.value);
@@ -146,6 +152,7 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, OnChan
     this.closeImage();
     this.imageError = '';
     this.symbolsOpen = false;
+    this.fractionRange = null;
     this.rootError = '';
     this.value = value ?? '';
     if (this.editor)
@@ -160,7 +167,10 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, OnChan
   }
   setDisabledState(value: boolean) {
     this.disabled = value;
-    if (value) this.symbolsOpen = false;
+    if (value) {
+      this.symbolsOpen = false;
+      this.fractionRange = null;
+    }
     if (value) this.closeImage();
     this.editor?.enable(!value);
     this.changeDetector.markForCheck();
@@ -305,6 +315,32 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, OnChan
     this.editor.history.cutoff();
     this.onTouched();
   }
+  openFraction() {
+    if (!this.editor || this.disabled) return;
+    this.editor.focus({ preventScroll: true });
+    this.fractionRange = this.editor.getSelection() ?? {
+      index: this.editor.getLength() - 1,
+      length: 0,
+    };
+  }
+
+  insertFraction(numerator: string, denominator: string) {
+    const range = this.fractionRange;
+    numerator = numerator.trim();
+    denominator = denominator.trim();
+    if (!this.editor || this.disabled || !range || !numerator || !denominator) return;
+
+    this.fractionRange = null;
+    this.editor.history.cutoff();
+    this.editor.updateContents(
+      new Delta().retain(range.index).delete(range.length).insert({ fraction: { numerator, denominator } }),
+      'user',
+    );
+    this.editor.setSelection(range.index + 1, 0, 'silent');
+    this.editor.history.cutoff();
+    this.onTouched();
+  }
+
   /** Inicia uma raiz editável; o primeiro espaço encerra o radicando. */
   insertRoot(degree = '2') {
     if (!this.editor || this.disabled) return;

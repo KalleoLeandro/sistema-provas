@@ -5,21 +5,44 @@ import br.com.provas.model.entity.LiberacaoProva;
 import br.com.provas.model.request.LiberarProvaRequest;
 import br.com.provas.model.response.*;
 import br.com.provas.repository.ProvaRepository;
+import br.com.provas.repository.ProvaRedisRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Controla a liberação por turma de provas e seus períodos de disponibilidade. */
 @Service
 public class ProvaService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProvaService.class);
     private final ProvaRepository repository;
+    private final ProvaRedisRepository redis;
     private final Clock clock;
     private final br.com.provas.security.TokenCipher tokenCipher;
     private final org.springframework.security.crypto.password.PasswordEncoder encoder;
-    public ProvaService(ProvaRepository repository,Clock clock,org.springframework.security.crypto.password.PasswordEncoder encoder,br.com.provas.security.TokenCipher tokenCipher) { this.repository=repository;this.clock=clock;this.encoder=encoder;this.tokenCipher=tokenCipher; }
+    public ProvaService(ProvaRepository repository,Clock clock,org.springframework.security.crypto.password.PasswordEncoder encoder,br.com.provas.security.TokenCipher tokenCipher,ProvaRedisRepository redis) { this.repository=repository;this.clock=clock;this.encoder=encoder;this.tokenCipher=tokenCipher;this.redis=redis; }
+
+    @Transactional
+    public void delete(Long professorId, Long turmaId, Long id) {
+        if (!repository.lockOwnedRelease(professorId, turmaId, id)) {
+            throw new DefaultErrorException("Liberação não encontrada.", HttpStatus.NOT_FOUND);
+        }
+        var alunos = repository.deleteRelease(id);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    redis.deleteRelease(id, alunos);
+                } catch (org.springframework.dao.DataAccessException e) {
+                    log.warn("Falha ao limpar o Redis da liberação excluída {}", id, e);
+                }
+            }
+        });
+    }
 
     /** @param professorId identidade da sessão @param turmaId turma consultada @param pagina página iniciando em 1 @param tamanho limite de 15, 25 ou 50 @return liberações exclusivamente deste professor */
     @Transactional(readOnly=true)

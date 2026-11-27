@@ -6,6 +6,17 @@
     </div>
   }
   <div class="rich-math-tools" (keydown.escape)="symbolsOpen=false">
+    <button #fractionButton type="button" [disabled]="isDisabled" [attr.aria-expanded]="!!fractionRange"
+      (mousedown)="$event.preventDefault()" (click)="fractionRange ? fractionRange = null : openFraction()">Inserir fração</button>
+    @if (fractionRange) {
+      <div class="rich-fraction-fields" role="group" aria-label="Fração"
+        (keydown.enter)="$event.preventDefault(); insertFraction(numerator.value, denominator.value)"
+        (keydown.escape)="$event.stopPropagation(); fractionRange = null; fractionButton.focus()">
+        <label>Numerador <input #numerator type="text" autocomplete="off" /></label>
+        <label>Denominador <input #denominator type="text" autocomplete="off" /></label>
+        <button type="button" (click)="insertFraction(numerator.value, denominator.value)">Inserir</button>
+      </div>
+    }
     <button type="button" class="rich-symbol-toggle" [disabled]="isDisabled" [attr.aria-expanded]="symbolsOpen"
       (mousedown)="$event.preventDefault()" (click)="symbolsOpen=!symbolsOpen">Ω Símbolos e fórmulas</button>
     @if (symbolsOpen) {
