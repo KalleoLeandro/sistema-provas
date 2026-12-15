@@ -7,4 +7,4 @@
 .ant-picker-cell-in-view.ant-picker-cell-today .ant-picker-cell-inner:before{border-color:var(--cor-primaria)}
 .ant-picker-input>input{font-family:var(--fonte-padrao);color:var(--cor-texto)}
 
-.ant-picker-ok button{border:1px solid var(--cor-primaria);border-radius:4px;padding:3px 12px;color:white;background:var(--cor-primaria)}
+.ant-picker-ok button{border:1px solid var(--cor-primaria);border-radius:4px;padding:3px 12px;color:var(--cor-sobre-primaria);background:var(--cor-primaria)}

@@ -21,4 +21,4 @@
 .tabela-visual.com-controle-rolagem { scrollbar-width:none; }
 .tabela-visual.com-controle-rolagem::-webkit-scrollbar { height:0; }
 
-.tabela-visual tbody tr:hover{background:#f8faff}.tabela-visual tbody tr:last-child td,.tabela-visual tbody tr:last-child th{border-bottom:0}
+.tabela-visual tbody tr:hover{background:var(--cor-tabela-linha-hover)}.tabela-visual tbody tr:last-child td,.tabela-visual tbody tr:last-child th{border-bottom:0}

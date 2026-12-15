@@ -20,6 +20,7 @@ export const rotas: Routes = [
             { path: 'provas/correcoes/:id', data: { perfis: ['professor'] }, loadComponent: () => import('./pages/provas/correcoes/corrigir').then(modulo => modulo.CorrigirProvaComponent) },
             { path: 'perfil', data: { perfis: ['professor'] }, loadComponent: () => import('./pages/perfil/perfil').then(m => m.PerfilProfessorComponent) },
             { path: 'provas', data: { perfis: ['professor'] }, loadComponent: () => import('./pages/provas/provas').then(modulo => modulo.ProvasComponent) },
+            { path: 'provas-lancadas', data: { perfis: ['administrador'] }, loadComponent: () => import('./pages/provas/consulta-administrativa').then(m => m.ConsultaAdministrativaProvasComponent) },
             { path: 'alunos/listar', data: { perfis: ['professor'] }, loadComponent: () => import('./pages/alunos/listar/listar').then(modulo => modulo.ListarAlunosComponent) },
             { path: 'questoes/listar', data: { perfis: ['professor'] }, loadComponent: () => import('./pages/questoes/listar/listar').then(modulo => modulo.ListarQuestoesComponent) },
             { path: 'cadastro/professores/:id/editar', data: { perfis: ['administrador'], perfil:'professor' }, loadComponent: () => import('./pages/usuarios/editar-cadastro/editar-cadastro').then(m => m.EditarCadastroComponent) },

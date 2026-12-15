@@ -1,4 +1,5 @@
 :root{
+ color-scheme:light;--cor-primaria-hover:var(--azul-escuro-institucional);--cor-sobre-primaria:#fff;--cor-sidebar-ativo-fundo:#f0f0f0;--cor-sidebar-ativo-texto:#474d53;--cor-tabela-linha-hover:#f8faff;
  --azul-institucional:#4099ff;--azul-escuro-institucional:#287bd8;--verde-lima-institucional:#2ed8b6;--verde-claro-institucional:#59e0c5;--verde-institucional:#1aa98d;--cinza-institucional:#e2e5e8;
  --cor-primaria:#287bd8;--cor-texto:#373a3c;--cor-texto-suave:#66727e;--cor-borda:#dce1e6;--cor-fundo:#f6f7fb;--cor-superficie:#fff;--cor-placeholder:#78838e;
  --raio-padrao:4px;--fonte-padrao:'Poppins','Segoe UI',Arial,sans-serif;--espaco-2:8px;--espaco-4:16px;--espaco-6:24px;--espaco-8:32px;--altura-controle:42px;--altura-botao-compacto:34px;--largura-formulario:640px;

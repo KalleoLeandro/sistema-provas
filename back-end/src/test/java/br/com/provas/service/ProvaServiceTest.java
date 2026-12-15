@@ -19,6 +19,35 @@ class ProvaServiceTest {
     private final ProvaRedisRepository redis=mock(ProvaRedisRepository.class);
     private final ProvaService service=new ProvaService(repository,Clock.fixed(now,ZoneOffset.UTC),encoder,cipher,redis);
 
+    @Test void consultaAdministrativaRecuperaApenasTokensCifrados() {
+        when(repository.consultarTokenCifrado(1L)).thenReturn(List.of("cifrado"));
+        when(repository.consultarTokenCifrado(2L)).thenReturn(java.util.Collections.singletonList(null));
+        when(repository.consultarTokenCifrado(3L)).thenReturn(List.of());
+        when(cipher.decrypt("cifrado")).thenReturn("TokenTeste");
+
+        assertEquals("TokenTeste", service.consultarTokenParaAdministracao(1L));
+        assertNull(service.consultarTokenParaAdministracao(2L));
+        var erro = assertThrows(DefaultErrorException.class, () -> service.consultarTokenParaAdministracao(3L));
+        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND, erro.getStatus());
+        verify(cipher).decrypt("cifrado");
+        verifyNoMoreInteractions(cipher);
+        verifyNoInteractions(encoder, redis);
+    }
+
+    @Test void consultaDetalhesAdministrativosSemLerToken() {
+        var liberacao = new LiberacaoProva(5L, "Prova", 6L, "Matemática", now,
+            now.plusSeconds(60), 45, true, "cifrado");
+        when(repository.consultarLiberacaoAdministrativa(5L)).thenReturn(java.util.Optional.of(liberacao));
+        when(repository.subjects(5L)).thenReturn(List.of());
+
+        var detalhes = service.consultarConfiguracaoParaAdministracao(5L);
+
+        assertEquals("Prova", detalhes.titulo());
+        assertEquals(45, detalhes.duracaoMinutos());
+        assertEquals(liberacao.quantidadeQuestoes(), detalhes.quantidadeQuestoes());
+        verifyNoInteractions(cipher, encoder, redis);
+    }
+
     @Test void cannotDeleteAnotherProfessorsRelease() {
         var error=assertThrows(DefaultErrorException.class,()->service.delete(7L,1L,5L));
         assertEquals(org.springframework.http.HttpStatus.NOT_FOUND,error.getStatus());

@@ -1,0 +1,37 @@
+.tabela-visual td.exam-detail-cell {
+  white-space: normal;
+}
+
+.exam-details h3 {
+  margin: 0 0 16px;
+}
+
+.exam-details dl {
+  margin: 0;
+}
+
+.exam-details dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.exam-details .exam-composition {
+  margin-top: 8px;
+}
+
+.exam-details .exam-detail-values {
+  padding: 10px 13px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-padrao);
+  background: var(--cor-superficie);
+}
+
+.exam-detail-values dt {
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+}
+
+.token-consultado {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

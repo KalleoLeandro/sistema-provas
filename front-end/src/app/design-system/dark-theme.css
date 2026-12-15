@@ -1,0 +1,110 @@
+@media screen {
+  :root[data-dark-theme] {
+    color-scheme: dark;
+    --cor-primaria: #87bcff;
+    --cor-primaria-hover: #a9ceff;
+    --cor-sobre-primaria: #122437;
+    --cor-texto: #e5ebf3;
+    --cor-texto-suave: #b2becf;
+    --cor-placeholder: #a2aec0;
+    --cor-borda: #415066;
+    --cor-fundo: #111822;
+    --cor-superficie: #1b2636;
+
+    --cor-erro: #ff9bb0;
+    --cor-erro-fundo: #3d2330;
+    --cor-erro-hover: #502c3d;
+    --cor-erro-borda: #855065;
+    --cor-sucesso: #79e2c9;
+    --cor-sucesso-fundo: #183832;
+    --cor-sucesso-hover: #204a40;
+    --cor-info: #a1caff;
+    --cor-info-fundo: #233a55;
+    --cor-info-hover: #2d4969;
+    --cor-aviso: #ffce87;
+    --cor-neutra: #c1cbda;
+    --cor-neutra-fundo: #2a3647;
+
+    --cor-sidebar: var(--cor-superficie);
+    --cor-sidebar-texto: var(--cor-texto-suave);
+    --cor-sidebar-descricao: var(--cor-texto-suave);
+    --cor-sidebar-rotulo: var(--cor-texto);
+    --cor-sidebar-borda: var(--cor-borda);
+    --cor-sidebar-hover: #28374a;
+    --cor-sidebar-ativo-fundo: var(--cor-info-fundo);
+    --cor-sidebar-ativo-texto: var(--cor-info);
+    --cor-tabela-linha-hover: #243246;
+    --cor-tabela-cabecalho-fundo: var(--cor-fundo);
+    --cor-tabela-cabecalho-texto: var(--cor-texto);
+    --cor-tabela-cabecalho-borda: var(--cor-borda);
+    --cor-acao-neutra: var(--cor-texto);
+    --cor-acao-neutra-borda: var(--cor-borda);
+    --cor-acao-neutra-hover: var(--cor-sidebar-hover);
+    --cor-edicao: var(--cor-info);
+    --cor-edicao-fundo: var(--cor-info-fundo);
+    --cor-edicao-hover: var(--cor-info-hover);
+    --cor-edicao-borda: #4d6d95;
+    --cor-desabilitado-fundo: #263244;
+    --cor-desabilitado-texto: #a0aec1;
+    --cor-desabilitado-borda: #354357;
+    --cor-cartao-borda: var(--cor-borda);
+    --cor-cartao-titulo: #f2f6fc;
+    --cor-cartao-descricao: var(--cor-texto-suave);
+    --cor-tooltip-fundo: #e5ebf3;
+    --cor-tooltip-texto: #1b2636;
+    --cor-sobreposicao: #080c15b3;
+    --sombra-cartao: 0 1px 4px #0005;
+    --gradiente-azul: linear-gradient(110deg, #1d3f68, #2b5383);
+    --gradiente-verde: linear-gradient(110deg, #195648, #236758);
+    --gradiente-laranja: linear-gradient(110deg, #75440e, #88541b);
+    --gradiente-rosa: linear-gradient(110deg, #78314b, #8a3f59);
+  }
+
+  [data-dark-theme] .form-feedback { border-color: var(--cor-borda); }
+
+  [data-dark-theme] .ant-picker,
+  [data-dark-theme] .ant-picker-panel-container,
+  [data-dark-theme] .ant-picker-clear,
+  [data-dark-theme] .ql-snow .ql-picker-options,
+  [data-dark-theme] .ql-snow .ql-tooltip {
+    background: var(--cor-superficie);
+    border-color: var(--cor-borda);
+    color: var(--cor-texto);
+  }
+
+  [data-dark-theme] .ant-picker-header,
+  [data-dark-theme] .ant-picker-footer,
+  [data-dark-theme] .ant-picker-time-panel,
+  [data-dark-theme] .ant-picker-time-panel-column { border-color: var(--cor-borda); }
+
+  [data-dark-theme] .ant-picker-header,
+  [data-dark-theme] .ant-picker-header button,
+  [data-dark-theme] .ant-picker-content th,
+  [data-dark-theme] .ant-picker-suffix,
+  [data-dark-theme] .ant-picker-time-panel-cell-inner,
+  [data-dark-theme] .ql-snow .ql-picker { color: var(--cor-texto); }
+
+  [data-dark-theme] .ant-picker-cell { color: var(--cor-placeholder); }
+  [data-dark-theme] .ant-picker-cell-in-view { color: var(--cor-texto); }
+  [data-dark-theme] .ant-picker-cell-disabled,
+  [data-dark-theme] .ant-picker-disabled { color: var(--cor-desabilitado-texto); }
+  [data-dark-theme] .ant-picker-cell-disabled::before,
+  [data-dark-theme] .ant-picker-disabled { background: var(--cor-desabilitado-fundo); }
+  [data-dark-theme] .ant-picker-cell:hover:not(.ant-picker-cell-selected) .ant-picker-cell-inner,
+  [data-dark-theme] .ant-picker-time-panel-cell:hover .ant-picker-time-panel-cell-inner,
+  [data-dark-theme] .ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner {
+    background: var(--cor-info-fundo);
+  }
+
+  [data-dark-theme] .ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner {
+    color: var(--cor-sobre-primaria);
+  }
+
+  [data-dark-theme] .ql-snow .ql-stroke { stroke: currentColor; }
+  [data-dark-theme] .ql-snow .ql-fill { fill: currentColor; }
+  [data-dark-theme] .ql-snow button { color: var(--cor-texto); }
+  [data-dark-theme] .ql-snow button:hover,
+  [data-dark-theme] .ql-snow button.ql-active { color: var(--cor-primaria); }
+  [data-dark-theme] .ql-editor.ql-blank::before { color: var(--cor-placeholder); }
+  [data-dark-theme] .ql-snow .ql-tooltip input[type=text] { border-color: var(--cor-borda); }
+}

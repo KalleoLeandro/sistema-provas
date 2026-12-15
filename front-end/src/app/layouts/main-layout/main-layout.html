@@ -25,6 +25,7 @@
       <div class="conta-cabecalho">
         <div class="acoes-conta">
           <span class="boas-vindas-conta">Bem-vindo, <strong>{{ auth.usuario()?.nome }}</strong></span>
+          <visual-theme-toggle />
           <button type="button" botaoVisual variant="secondary" size="compact" [disabled]="saindo()" (click)="logout()">{{ saindo() ? 'Saindo…' : 'Sair' }}</button>
         </div>
         @if (erro()) { <p role="alert">{{ erro() }}</p> }

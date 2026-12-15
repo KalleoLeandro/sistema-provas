@@ -1,1 +1,15 @@
 ﻿
+.tema-pagina {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 100;
+}
+
+:host:has(app-main-layout, app-design-system) .tema-pagina {
+  display: none;
+}
+
+@media print {
+  .tema-pagina { display: none; }
+}

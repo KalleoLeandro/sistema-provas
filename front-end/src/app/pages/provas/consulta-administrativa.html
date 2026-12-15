@@ -1,0 +1,192 @@
+<h2>Provas lançadas</h2>
+<visual-cartao>
+  <form class="list-filters" (ngSubmit)="aplicarFiltros()">
+    <visual-campo rotulo="Professor" identificador="filtro-prova-professor">
+      <select campoVisual id="filtro-prova-professor" name="professorId" [(ngModel)]="professorId"
+        [disabled]="carregandoOpcoes() || erroOpcoes()">
+        <option value="">Todos os professores</option>
+        @for (professor of professores(); track professor.id) {
+          <option [value]="professor.id">{{ professor.nome }}</option>
+        }
+      </select>
+    </visual-campo>
+    <visual-campo rotulo="Matéria" identificador="filtro-prova-materia">
+      <select campoVisual id="filtro-prova-materia" name="materiaId" [(ngModel)]="materiaId"
+        [disabled]="carregandoOpcoes() || erroOpcoes()">
+        <option value="">Todas as matérias</option>
+        @for (materia of materias(); track materia.id) {
+          <option [value]="materia.id">{{ materia.nome }}</option>
+        }
+      </select>
+    </visual-campo>
+    <visual-campo rotulo="Lançada a partir de" identificador="filtro-prova-inicio">
+      <input campoVisual type="date" id="filtro-prova-inicio" name="dataInicial" [(ngModel)]="dataInicial">
+    </visual-campo>
+    <visual-campo rotulo="Lançada até" identificador="filtro-prova-fim">
+      <input campoVisual type="date" id="filtro-prova-fim" name="dataFinal" [(ngModel)]="dataFinal">
+    </visual-campo>
+    <button type="submit" botaoVisual [disabled]="periodoInvalido || carregando()">Filtrar</button>
+    <button type="button" botaoVisual variant="secondary" [disabled]="carregando()" (click)="limparFiltros()">Limpar</button>
+  </form>
+  @if (periodoInvalido) {
+    <visual-aviso variant="error">A data inicial deve ser anterior ou igual à data final.</visual-aviso>
+  }
+  @if (erroOpcoes()) {
+    <visual-aviso variant="error">Não foi possível carregar professores e matérias.</visual-aviso>
+    <button type="button" botaoVisual variant="secondary" (click)="carregarOpcoes()">Recarregar filtros</button>
+  }
+  @if (carregando()) {
+    <p role="status">Carregando provas…</p>
+  } @else if (erro()) {
+    <visual-aviso variant="error">Não foi possível carregar as provas lançadas.</visual-aviso>
+    <button type="button" botaoVisual variant="secondary" (click)="carregar()">Tentar novamente</button>
+  } @else if (resultado(); as pagina) {
+    @if (pagina.total === 0) {
+      <p>Nenhuma prova encontrada.</p>
+    } @else {
+      <visual-table-scroll>
+        <div class="tabela-visual">
+          <table>
+            <caption class="sr-only">Provas lançadas e turmas destinatárias</caption>
+            <thead>
+              <tr>
+                <th scope="col">Prova</th>
+                <th scope="col">Professor</th>
+                <th scope="col">Matéria</th>
+                <th scope="col">Turma</th>
+                <th scope="col">Data do lançamento</th>
+                <th scope="col">Disponível a partir de</th>
+                <th scope="col">Prazo até</th>
+                <th scope="col">Token</th>
+                <th scope="col">Detalhes</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (prova of pagina.itens; track prova.id) {
+                @let detalhes = detalhe();
+                <tr>
+                  <th scope="row">{{ prova.titulo }}</th>
+                  <td>{{ prova.professor }}</td>
+                  <td>{{ prova.materia }}</td>
+                  <td>{{ prova.turma.ensino === 'F' ? 'Fundamental' : 'Médio' }} — {{ prova.turma.ano }}º ano {{ prova.turma.letra }}</td>
+                  <td>{{ prova.criadoEm | date:'dd/MM/yyyy':'-0300' }}</td>
+                  <td>{{ prova.disponivelEm | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ prova.encerraEm | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    @if (!detalhes?.configuracao || detalhes?.id !== prova.id) {
+                      <ng-container *ngTemplateOutlet="controleToken; context: { $implicit: prova.id }" />
+                    }
+                  </td>
+                  <td>
+                    <button type="button" botaoVisual variant="secondary" size="compact"
+                      [attr.aria-expanded]="detalhes?.id === prova.id" (click)="alternarDetalhes(prova.id)">
+                      {{ detalhes?.id === prova.id ? 'Ocultar detalhes' : 'Ver detalhes' }}
+                    </button>
+                  </td>
+                </tr>
+                @if (detalhes && detalhes.id === prova.id) {
+                  <tr>
+                    <td colspan="9" class="exam-detail-cell">
+                      <section class="exam-details" [attr.aria-labelledby]="'detalhe-prova-' + prova.id">
+                        <h3 [id]="'detalhe-prova-' + prova.id">Detalhes da prova</h3>
+                        @if (detalhes.carregando) {
+                          <p role="status">Carregando detalhes…</p>
+                        } @else if (detalhes.configuracao; as dados) {
+                          <dl class="exam-release-form">
+                            <div class="exam-detail-values"><dt>Título da prova</dt><dd>{{ dados.titulo }}</dd></div>
+                            <div class="exam-detail-values"><dt>Matéria</dt><dd>{{ dados.materia }}</dd></div>
+                            <div class="exam-detail-values"><dt>Valor total da prova</dt><dd>{{ dados.valorTotal | number:'1.0-2' }}</dd></div>
+                            <div class="exam-detail-values"><dt>Quantidade de questões</dt><dd>{{ dados.quantidadeQuestoes }}</dd></div>
+                            <div class="exam-detail-values exam-composition">
+                              <dt>Assuntos</dt>
+                              <dd>
+                                @for (assunto of dados.assuntos; track assunto.id) {
+                                  {{ assunto.nome }}{{ $last ? '' : ', ' }}
+                                } @empty {
+                                  Sem assuntos registrados.
+                                }
+                              </dd>
+                            </div>
+                            @for (assunto of dados.configuracao?.assuntos ?? []; track assunto.assuntoId) {
+                              <div class="exam-detail-values exam-composition">
+                                <dt>Pesos permitidos — {{ nomeAssunto(dados, assunto.assuntoId) }}</dt>
+                                <dd>
+                                  @for (peso of assunto.pesos; track peso) {
+                                    {{ peso | number:'1.0-2' }}{{ $last ? '' : ', ' }}
+                                  }
+                                </dd>
+                                <dt>Garantir pelo menos uma questão de cada peso selecionado</dt>
+                                <dd>{{ assunto.exigirTodosPesos ? 'Sim' : 'Não' }}</dd>
+                              </div>
+                            }
+                            <div class="exam-detail-values"><dt>Disponível a partir de</dt><dd>{{ dados.disponivelEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+                            <div class="exam-detail-values"><dt>Prazo até</dt><dd>{{ dados.encerraEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+                            <div class="exam-detail-values"><dt>Duração (minutos)</dt><dd>{{ dados.duracaoMinutos }}</dd></div>
+                            <div class="exam-detail-values">
+                              <dt>Token de início</dt>
+                              <dd><ng-container *ngTemplateOutlet="controleToken; context: { $implicit: prova.id }" /></dd>
+                            </div>
+                          </dl>
+                          <section class="exam-composition">
+                            <h4>Distribuição de questões</h4>
+                            @if (dados.composicao.length) {
+                              <div class="tabela-visual">
+                                <table aria-label="Distribuição de questões por assunto e peso">
+                                  <thead>
+                                    <tr><th scope="col">Assunto</th><th scope="col">Peso</th><th scope="col">Questões a sortear</th></tr>
+                                  </thead>
+                                  <tbody>
+                                    @for (item of dados.composicao; track $index) {
+                                      <tr>
+                                        <th scope="row">{{ nomeAssunto(dados, item.assuntoId) }}</th>
+                                        <td>{{ item.peso | number:'1.0-2' }}</td>
+                                        <td>{{ item.quantidade }}</td>
+                                      </tr>
+                                    }
+                                  </tbody>
+                                </table>
+                              </div>
+                            } @else {
+                              <p>Distribuição indisponível para esta liberação.</p>
+                            }
+                          </section>
+                        } @else {
+                          <visual-aviso variant="error">Não foi possível carregar os detalhes da prova.</visual-aviso>
+                          <button type="button" botaoVisual variant="secondary" (click)="carregarDetalhes(prova.id)">Tentar novamente</button>
+                        }
+                      </section>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        <visual-pagination inputId="provas-administracao-tamanho" [total]="pagina.total"
+          [page]="pagina.pagina" [pageSize]="pagina.tamanho"
+          (pageChange)="carregar($event, pagina.tamanho)" (pageSizeChange)="carregar(1, $event)" />
+      </visual-table-scroll>
+    }
+  }
+</visual-cartao>
+
+<ng-template #controleToken let-id>
+  @let consulta = consultaToken();
+  <button type="button" botaoVisual variant="secondary" size="compact"
+    [attr.aria-expanded]="consulta?.id === id" (click)="alternarToken(id)">
+    {{ consulta?.id === id ? 'Ocultar token' : 'Ver token' }}
+  </button>
+  @if (consulta && consulta.id === id) {
+    <div role="status">
+      @if (consulta.carregando) {
+        Carregando token…
+      } @else if (consulta.erro) {
+        Não foi possível consultar o token.
+      } @else if (consulta.token === null) {
+        Token indisponível para consulta.
+      } @else {
+        <code class="token-consultado">{{ consulta.token }}</code>
+      }
+    </div>
+  }
+</ng-template>

@@ -2,6 +2,12 @@ package br.com.provas.repository;
 
 import br.com.provas.model.entity.LiberacaoProva;
 import br.com.provas.model.request.LiberarProvaRequest;
+import br.com.provas.model.request.FiltroLiberacoesAdministrativas;
+import br.com.provas.model.response.LiberacaoAdministrativaResponse;
+import br.com.provas.model.response.TurmaResponse;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +21,63 @@ import org.springframework.stereotype.Repository;
 public class ProvaRepository {
     private final NamedParameterJdbcTemplate jdbc;
     private final tools.jackson.databind.ObjectMapper json;
+
+    private static final ZoneId FUSO_LANCAMENTOS = ZoneId.of("America/Sao_Paulo");
+    private static final String FILTRO_LIBERACOES = """
+        WHERE (:professorId IS NULL OR l.professor_id = :professorId)
+          AND (:materiaId IS NULL OR l.materia_id = :materiaId)
+          AND (:inicio IS NULL OR UNIX_TIMESTAMP(l.criado_em) >= :inicio)
+          AND (:fim IS NULL OR UNIX_TIMESTAMP(l.criado_em) < :fim)
+        """;
+
+    private MapSqlParameterSource parametrosFiltro(FiltroLiberacoesAdministrativas filtro) {
+        return new MapSqlParameterSource()
+            .addValue("professorId", filtro.professorId(), java.sql.Types.BIGINT)
+            .addValue("materiaId", filtro.materiaId(), java.sql.Types.BIGINT)
+            .addValue("inicio", filtro.dataInicial() == null ? null :
+                filtro.dataInicial().atStartOfDay(FUSO_LANCAMENTOS).toEpochSecond(), java.sql.Types.BIGINT)
+            .addValue("fim", filtro.dataFinal() == null ? null :
+                filtro.dataFinal().plusDays(1).atStartOfDay(FUSO_LANCAMENTOS).toEpochSecond(), java.sql.Types.BIGINT);
+    }
+
+    public long contarLiberacoes(FiltroLiberacoesAdministrativas filtro) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM provas_liberacoes l " + FILTRO_LIBERACOES,
+            parametrosFiltro(filtro), Long.class);
+    }
+
+    public List<LiberacaoAdministrativaResponse> listarLiberacoes(FiltroLiberacoesAdministrativas filtro, int tamanho, long offset) {
+        return jdbc.query("""
+            SELECT l.id, l.titulo, p.nome AS professor, m.nome AS materia, t.id AS turma_id, t.ensino, t.ano, t.letra,
+                   UNIX_TIMESTAMP(l.criado_em) AS criado_epoch, l.disponivel_em, l.encerra_em
+            FROM provas_liberacoes l
+            JOIN turmas t ON t.id = l.turma_id
+            JOIN materias m ON m.id = l.materia_id
+            JOIN professores p ON p.id = l.professor_id
+            """ + FILTRO_LIBERACOES + """
+            ORDER BY l.id DESC
+            LIMIT :tamanho OFFSET :offset
+            """, parametrosFiltro(filtro).addValue("tamanho", tamanho).addValue("offset", offset),
+            (rs, row) -> new LiberacaoAdministrativaResponse(
+                rs.getLong("id"), rs.getString("titulo"), rs.getString("professor"), rs.getString("materia"),
+                new TurmaResponse(rs.getLong("turma_id"), rs.getString("ensino"), rs.getInt("ano"), rs.getString("letra")),
+                Instant.ofEpochSecond(rs.getLong("criado_epoch")),
+                rs.getObject("disponivel_em", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                rs.getObject("encerra_em", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
+    }
+
+    public List<String> consultarTokenCifrado(Long id) {
+        return jdbc.query("SELECT token_cifrado FROM provas_liberacoes WHERE id = :id",
+            new MapSqlParameterSource("id", id), (rs, row) -> rs.getString("token_cifrado"));
+    }
+
+    public java.util.Optional<LiberacaoProva> consultarLiberacaoAdministrativa(Long id) {
+        return jdbc.query("""
+            SELECT l.*, m.nome AS materia
+            FROM provas_liberacoes l JOIN materias m ON m.id = l.materia_id
+            WHERE l.id = :id
+            """, new MapSqlParameterSource("id", id), mapper).stream().findFirst();
+    }
+
     private final RowMapper<LiberacaoProva> mapper=(rs,n)->new LiberacaoProva(rs.getLong("id"),rs.getString("titulo"),rs.getLong("materia_id"),rs.getString("materia"),
         rs.getObject("disponivel_em",java.time.LocalDateTime.class).toInstant(ZoneOffset.UTC),rs.getObject("encerra_em",java.time.LocalDateTime.class).toInstant(ZoneOffset.UTC),rs.getInt("duracao_minutos"),rs.getString("token_hash")!=null,rs.getString("token_cifrado"),readConfig(rs.getString("configuracao")),readPlan(rs.getString("composicao")),rs.getBigDecimal("valor_total"),rs.getInt("quantidade_questoes"));
 

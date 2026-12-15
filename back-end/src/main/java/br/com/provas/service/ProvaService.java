@@ -3,6 +3,7 @@ package br.com.provas.service;
 import br.com.provas.exceptions.DefaultErrorException;
 import br.com.provas.model.entity.LiberacaoProva;
 import br.com.provas.model.request.LiberarProvaRequest;
+import br.com.provas.model.request.FiltroLiberacoesAdministrativas;
 import br.com.provas.model.response.*;
 import br.com.provas.repository.ProvaRepository;
 import br.com.provas.repository.ProvaRedisRepository;
@@ -25,6 +26,38 @@ public class ProvaService {
     private final br.com.provas.security.TokenCipher tokenCipher;
     private final org.springframework.security.crypto.password.PasswordEncoder encoder;
     public ProvaService(ProvaRepository repository,Clock clock,org.springframework.security.crypto.password.PasswordEncoder encoder,br.com.provas.security.TokenCipher tokenCipher,ProvaRedisRepository redis) { this.repository=repository;this.clock=clock;this.encoder=encoder;this.tokenCipher=tokenCipher;this.redis=redis; }
+
+    @Transactional(readOnly = true)
+    public PaginaResponse<LiberacaoAdministrativaResponse> listarParaAdministracao(
+        int pagina, int tamanho, FiltroLiberacoesAdministrativas filtro
+    ) {
+        if (filtro.dataInicial() != null && filtro.dataFinal() != null && filtro.dataInicial().isAfter(filtro.dataFinal())) {
+            throw new DefaultErrorException("A data inicial deve ser anterior ou igual à data final.");
+        }
+        long total = repository.contarLiberacoes(filtro);
+        int atual = (int) Math.min(pagina, Math.max(1, (total + tamanho - 1) / tamanho));
+        return new PaginaResponse<>(repository.listarLiberacoes(filtro, tamanho, (long) (atual - 1) * tamanho),
+            total, atual, tamanho);
+    }
+
+    @Transactional(readOnly = true)
+    public ConfiguracaoLiberacaoResponse consultarConfiguracaoParaAdministracao(Long id) {
+        var liberacao = repository.consultarLiberacaoAdministrativa(id)
+            .orElseThrow(() -> new DefaultErrorException("Liberação não encontrada.", HttpStatus.NOT_FOUND));
+        return new ConfiguracaoLiberacaoResponse(liberacao.titulo(), liberacao.materia(),
+            liberacao.disponivelEm(), liberacao.encerraEm(), liberacao.duracaoMinutos(), liberacao.valorTotal(),
+            liberacao.quantidadeQuestoes(), repository.subjects(id), liberacao.configuracao(), liberacao.composicao());
+    }
+
+    @Transactional(readOnly = true)
+    public String consultarTokenParaAdministracao(Long id) {
+        var tokens = repository.consultarTokenCifrado(id);
+        if (tokens.isEmpty()) {
+            throw new DefaultErrorException("Liberação não encontrada.", HttpStatus.NOT_FOUND);
+        }
+        String cifrado = tokens.getFirst();
+        return cifrado == null ? null : tokenCipher.decrypt(cifrado);
+    }
 
     @Transactional
     public void delete(Long professorId, Long turmaId, Long id) {

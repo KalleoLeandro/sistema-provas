@@ -10,6 +10,7 @@ export class AdminMenuComponent {
         {id:'listar',label:'Listar',route:'/cadastro/'+item.id+'/listar'},
       ]})),
     ]},
+    {id:'provas-lancadas',label:'Provas lançadas',route:'/provas-lancadas'},
     {id:'relatorios',label:'Relatórios',route:'/relatorios'},
   ];
 }
